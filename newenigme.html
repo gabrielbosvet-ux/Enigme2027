@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPÉRATION 2027 — TERMINAL DES VERROUS</title>
+  <style>
+    :root {
+      --bg: #070707;
+      --panel: #111111;
+      --border: #2a2a2a;
+      --text: #f2f2f2;
+      --muted: #8a8a8a;
+      --red: #e61919;
+      --amber: #f39c12;
+      --ok: #2ecc71;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Courier New", Courier, monospace;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.02),
+        rgba(255, 255, 255, 0.02) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 620px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 26px 20px;
+      box-shadow: 0 0 30px rgba(230, 25, 25, 0.08);
+      position: relative;
+      z-index: 1;
+    }
+
+    .header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--red);
+      border: 1px solid var(--red);
+      padding: 4px 10px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: 20px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .session-id {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    .progress {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      justify-content: center;
+    }
+
+    .step-dot {
+      flex: 1;
+      height: 4px;
+      background: #242424;
+      transition: background 0.3s;
+    }
+
+    .step-dot.active { background: var(--red); }
+    .step-dot.done { background: var(--ok); }
+
+    .card {
+      display: none;
+    }
+
+    .card.active {
+      display: block;
+    }
+
+    .lock-title {
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--red);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .puzzle-img-wrap {
+      width: 100%;
+      background: #000;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .puzzle-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .zoom-tip {
+      font-size: 10px;
+      color: var(--muted);
+      text-align: right;
+      padding: 5px 8px;
+      background: #0a0a0a;
+      border-top: 1px solid #1c1c1c;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .question {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text);
+      background: #0a0a0a;
+      border: 1px solid var(--border);
+      padding: 16px;
+      margin-bottom: 16px;
+      white-space: pre-line;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 14px;
+      font-family: inherit;
+      font-size: 16px;
+      background: #0c0c0c;
+      color: var(--text);
+      border: 1px solid var(--border);
+      outline: none;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--red);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 14px;
+      background: var(--red);
+      color: #fff;
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-hint {
+      width: 100%;
+      padding: 10px;
+      margin-top: 12px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-freemium {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid #3a3a3a;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .hint-box {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #d0d0d0;
+      border-left: 2px solid var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+      white-space: pre-line;
+    }
+
+    .feedback {
+      margin-top: 12px;
+      font-size: 13px;
+      text-align: center;
+      min-height: 20px;
+      letter-spacing: 1px;
+    }
+
+    .feedback.error { color: var(--red); }
+    .feedback.ok { color: var(--ok); }
+    .feedback.amber { color: var(--amber); }
+
+    .unlock-box {
+      text-align: center;
+      padding: 18px 12px;
+    }
+
+    .unlock-badge {
+      display: inline-block;
+      color: var(--ok);
+      border: 1px solid var(--ok);
+      padding: 5px 12px;
+      font-size: 12px;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    .unlock-file {
+      background: rgba(46, 204, 113, 0.08);
+      border: 1px solid var(--ok);
+      padding: 16px;
+      margin: 14px 0 20px;
+      color: var(--ok);
+      font-size: 15px;
+      line-height: 1.6;
+      letter-spacing: 0.5px;
+    }
+
+    .unlock-file strong {
+      font-size: 17px;
+      color: #fff;
+      display: block;
+      margin-top: 6px;
+    }
+
+    .unlocked-keys {
+      margin-bottom: 16px;
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+    }
+
+    .key-pill {
+      flex: 1;
+      text-align: center;
+      padding: 8px 6px;
+      border: 1px solid var(--ok);
+      color: var(--ok);
+      font-size: 12px;
+      background: rgba(46, 204, 113, 0.06);
+      letter-spacing: 1.5px;
+    }
+
+    .success-screen {
+      text-align: center;
+      padding: 16px 10px;
+    }
+
+    .success-screen h2 {
+      color: var(--ok);
+      font-size: 22px;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+    }
+
+    .success-screen p {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #e0e0e0;
+      margin-bottom: 16px;
+    }
+
+    .btn-reload {
+      padding: 9px 14px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    /* LIGHTBOX ZOOM IMAGE */
+    .img-lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.94);
+      z-index: 120;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      cursor: zoom-out;
+    }
+
+    .img-lightbox.open {
+      display: flex;
+    }
+
+    .img-lightbox img {
+      max-width: 98vw;
+      max-height: 92vh;
+      border: 1px solid var(--red);
+      box-shadow: 0 0 30px rgba(230, 25, 25, 0.25);
+    }
+
+    /* POP-UP FREEMIUM CARICATURALE */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    @keyframes blinkBorder {
+      0%, 100% { border-color: #ffea00; box-shadow: 0 0 30px rgba(255, 234, 0, 0.55); }
+      50% { border-color: #ff2a2a; box-shadow: 0 0 40px rgba(255, 42, 42, 0.75); }
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: #140808;
+      border: 4px solid #ffea00;
+      padding: 0;
+      animation: blinkBorder 1.1s infinite;
+      font-family: Arial, Helvetica, sans-serif;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .popup-topbar {
+      background: #ff2a2a;
+      color: #fff;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .popup-close-x {
+      background: #fff;
+      color: #000;
+      border: none;
+      font-weight: 900;
+      padding: 1px 7px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .popup-content {
+      padding: 20px 18px 18px;
+      text-align: center;
+    }
+
+    .popup-sticker {
+      display: inline-block;
+      background: #ffea00;
+      color: #000;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 5px 12px;
+      transform: rotate(-2deg);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border: 2px dashed #000;
+    }
+
+    .modal-box h3 {
+      font-size: 21px;
+      font-weight: 900;
+      color: #ffea00;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      line-height: 1.2;
+      text-shadow: 2px 2px 0 #ff2a2a;
+    }
+
+    .popup-sub {
+      font-size: 13px;
+      color: #fff;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .modal-price {
+      background: #fff;
+      color: #000;
+      border: 3px dashed #ff2a2a;
+      padding: 12px 10px;
+      margin-bottom: 14px;
+      transform: rotate(1deg);
+    }
+
+    .price-old {
+      font-size: 13px;
+      color: #666;
+      text-decoration: line-through;
+    }
+
+    .price-new {
+      font-size: 26px;
+      font-weight: 900;
+      color: #e61919;
+      margin: 2px 0;
+    }
+
+    .price-catch {
+      font-size: 13px;
+      font-weight: 900;
+      color: #000;
+      text-transform: uppercase;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .btn-confirm-sac {
+      width: 100%;
+      padding: 13px;
+      background: #ffea00;
+      color: #000;
+      border: 3px solid #000;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #ff2a2a;
+    }
+
+    .btn-cancel-sac {
+      width: 100%;
+      padding: 9px;
+      background: transparent;
+      color: #bbb;
+      border: 1px solid #444;
+      font-size: 11px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .popup-fineprint {
+      font-size: 9px;
+      color: #888;
+      margin-top: 12px;
+      line-height: 1.3;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="badge">Cellule Centrale // 2027</div>
+      <h1>Terminal des Verrous</h1>
+      <div id="session-id" class="session-id">SESSION ACTIVE // PROTOCOLE FIXE #V1-V2-V3</div>
+      <div class="progress">
+        <div id="dot-1" class="step-dot active"></div>
+        <div id="dot-2" class="step-dot"></div>
+        <div id="dot-3" class="step-dot"></div>
+        <div id="dot-4" class="step-dot"></div>
+      </div>
+    </div>
+
+    <!-- VERROU 1 -->
+    <div id="card-1" class="card active">
+      <div class="lock-title">Verrou 01 // Initialisation</div>
+      <div class="puzzle-img-wrap">
+        <img id="img-1" class="puzzle-img" src="verrou1.jpg" alt="Archive Visuelle Verrou 01" onclick="zoomImage(this.src)" onerror="tryFallbackExt(this, 'verrou1', 1)" />
+        <div class="zoom-tip">[ Toucher l'image pour agrandir ]</div>
+      </div>
+      <div id="q-1" class="question"></div>
+      <input id="in-1" type="text" placeholder="Saisir le code (4 chiffres)..." />
+      <button class="btn-primary" onclick="checkStep(1)">Valider le verrou 1</button>
+      <div id="fb-1" class="feedback"></div>
+      <button class="btn-hint" onclick="toggleHint(1)">Afficher un indice</button>
+      <button class="btn-freemium" onclick="openFreemium(1)">[ Forçage du verrou ]</button>
+      <div id="h-1" class="hint-box"></div>
+    </div>
+
+    <!-- VERROU 2 -->
+    <div id="card-2" class="card">
+      <div class="lock-title">Verrou 02 // Décryptage</div>
+      <div class="puzzle-img-wrap">
+        <img id="img-2" class="puzzle-img" src="verrou2.jpg" alt="Archive Visuelle Verrou 02" onclick="zoomImage(this.src)" onerror="tryFallbackExt(this, 'verrou2', 2)" />
+        <div class="zoom-tip">[ Toucher l'image pour agrandir ]</div>
+      </div>
+      <div id="q-2" class="question"></div>
+      <input id="in-2" type="text" placeholder="Saisir le code (5 chiffres)..." />
+      <button class="btn-primary" onclick="checkStep(2)">Valider le verrou 2</button>
+      <div id="fb-2" class="feedback"></div>
+      <button class="btn-hint" onclick="toggleHint(2)">Afficher un indice</button>
+      <button class="btn-freemium" onclick="openFreemium(2)">[ Forçage du verrou ]</button>
+      <div id="h-2" class="hint-box"></div>
+    </div>
+
+    <!-- VERROU 3 -->
+    <div id="card-3" class="card">
+      <div class="lock-title">Verrou 03 // Cœur du système</div>
+      <div class="puzzle-img-wrap">
+        <img id="img-3" class="puzzle-img" src="verrou3.jpg" alt="Archive Visuelle Verrou 03" onclick="zoomImage(this.src)" onerror="tryFallbackExt(this, 'verrou3', 3)" />
+        <div class="zoom-tip">[ Toucher l'image pour agrandir ]</div>
+      </div>
+      <div id="q-3" class="question"></div>
+      <input id="in-3" type="text" placeholder="Saisir le code (4 chiffres)..." />
+      <button class="btn-primary" onclick="checkStep(3)">Valider le verrou 3</button>
+      <div id="fb-3" class="feedback"></div>
+      <button class="btn-hint" onclick="toggleHint(3)">Afficher un indice</button>
+      <button class="btn-freemium" onclick="openFreemium(3)">[ Forçage du verrou ]</button>
+      <div id="h-3" class="hint-box"></div>
+    </div>
+
+    <!-- ÉCRAN DE RÉVÉLATION DU FICHIER -->
+    <div id="unlock-screen" class="card">
+      <div class="unlock-box">
+        <div id="unlock-badge" class="unlock-badge">ACCÈS ACCORDÉ</div>
+        <div class="unlock-file">
+          <span id="unlock-label">Ouvrez maintenant le dossier sur la clé USB :</span>
+          <strong id="unlock-target"></strong>
+        </div>
+        <button class="btn-primary" style="background: var(--ok); color: #000;" onclick="continueAfterUnlock()">
+          Continuer vers l'étape suivante
+        </button>
+      </div>
+    </div>
+
+    <!-- CODE FINAL -->
+    <div id="card-4" class="card">
+      <div class="lock-title">Séquence Finale // Basculement 2027</div>
+      <div class="unlocked-keys">
+        <div id="k-1" class="key-pill"></div>
+        <div id="k-2" class="key-pill"></div>
+        <div id="k-3" class="key-pill"></div>
+      </div>
+      <div class="question">
+        Assemblez les 3 clés débloquées ci-dessus (sans espace ni tiret) pour réinitialiser le protocole temporel et obtenir le nom du fichier final.
+      </div>
+      <input id="in-4" type="text" placeholder="Code final..." />
+      <button class="btn-primary" onclick="checkFinal()">Lancer la réinitialisation</button>
+      <div id="fb-4" class="feedback"></div>
+    </div>
+
+    <!-- SUCCÈS -->
+    <div id="card-5" class="card">
+      <div class="success-screen">
+        <h2>ACCÈS AUTORISÉ</h2>
+        <p>Les trois verrous sont neutralisés.</p>
+        <div class="unlock-file">
+          Ouvrez le <strong>DOSSIER_05</strong> sur la clé USB et lancez le fichier :
+          <strong>« À nos prochains souvenirs »</strong>
+        </div>
+        <p style="font-size: 13px; color: var(--muted);">
+          (Puis après minuit : <strong>DOSSIER_06</strong> → « Bonne année les amis »)
+        </p>
+        <button class="btn-reload" onclick="location.reload()">Recharger la session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ZOOM PLEIN ÉCRAN -->
+  <div id="img-lightbox" class="img-lightbox" onclick="closeZoom()">
+    <img id="lightbox-target" src="" alt="Zoom Archive" />
+  </div>
+
+  <!-- POP-UP FREEMIUM CARICATURALE -->
+  <div id="freemium-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="popup-topbar">
+        <span>⚠ ALERTE PROMO — VERROU <span id="modal-step-num">1</span></span>
+        <button class="popup-close-x" onclick="closeFreemium()">X</button>
+      </div>
+      <div class="popup-content">
+        <div class="popup-sticker">★ OFFRE LIMITÉE NOUVEL AN ★</div>
+        <h3>FÉLICITATIONS !<br />PASSEZ EN RÉSISTANCE FREEMIUM™ !</h3>
+        <div class="popup-sub">
+          La flemme de réfléchir ? Notre IA a déjà pensé à tout !<br />
+          Débloquez instantanément ce verrou en 1 clic :
+        </div>
+        <div class="modal-price">
+          <div class="price-old">Ancien prix : 49,99 € / verrou</div>
+          <div class="price-new">0,00 €*</div>
+          <div class="price-catch">+ 1 VIE HUMAINE (PRÉLÈVEMENT IMMÉDIAT)</div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-confirm-sac" onclick="confirmSacrifice()">J'ACCEPTE &amp; JE SACRIFIE QUELQU'UN</button>
+          <button class="btn-cancel-sac" onclick="closeFreemium()">Non merci, je préfère utiliser mon cerveau humain obsolète</button>
+        </div>
+        <div class="popup-fineprint">
+          *Offre réservée aux résistants en panique avant minuit. En cliquant, vous acceptez de désigner immédiatement 1 joueur à déconnecter pour le reste de la partie. Aucun remboursement en cas de regret, de pleurs ou de mauvais choix. Résistance Freemium™ est une filiale fictive de l'IA.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Si tu héberges les images ailleurs (ex: URLs externes), remplace simplement les 3 chemins ci-dessous :
+    const IMAGE_URLS = {
+      1: "verrou1.jpg",
+      2: "verrou2.jpg",
+      3: "verrou3.jpg"
+    };
+
+    // Les réponses (propriété 'a') sont encodées en Base64 : aucun spoiler dans le code.
+    const LOCKS = {
+      1: {
+        q: "PROTOCOLE D'IDENTIFICATION // ARCHIVES A-B-C-D\n\nObservez chaque cadre et répondez par un unique chiffre pour composer la séquence A B C D (4 chiffres, sans espace) :\n\n• A : Le nombre d'épisodes qui composent la saga principale (Skywalker) de cet univers.\n• B : Le nombre de pointes (sommets) visibles sur cette couronne.\n• C : Le nombre de lettres du prénom du célèbre plombier associé à ce champignon.\n• D : Le nombre de points cardinaux principaux indiqués par une boussole.",
+        h: "• A : Star Wars (trois trilogies principales).\n• B : Comptez simplement les pointes en haut de la couronne.\n• C : Le héros de Nintendo (champignon rouge/vert).\n• D : Nord, Sud, Est, Ouest.",
+        a: "OTU1NA=="
+      },
+      2: {
+        q: "INSPECTION DE SCÈNE // BUREAU CORROMPU\n\nBalayez la pièce de gauche à droite pour extraire les 4 valeurs du code (5 chiffres au total, sans espace) :\n\n• 1er élément (le tableau au mur) : Le nombre de lettres du prénom du peintre néerlandais qui a peint cette célèbre nuit étoilée.\n• 2e élément (la pile sur le bureau) : Le nombre de cassettes audio empilées.\n• 3e élément (le réveil numérique) : L'heure affichée avant les deux-points (sans le zéro initial).\n• 4e élément (le réveil numérique) : Les minutes affichées après les deux-points.",
+        h: "• Tableau : La Nuit étoilée, peinte par Vincent van Gogh (comptez les lettres du prénom).\n• Cassettes : Comptez la pile au centre gauche du bureau.\n• Réveil : Lisez l'heure encadrée en vert (sans le premier 0), puis collez les minutes.",
+        a: "NzM4MTU="
+      },
+      3: {
+        q: "ROUTAGE NEURONAL // DÉCODAGE X – Y – Z – W\n\nSuivez les faisceaux lumineux vert vif qui relient les 4 archives du haut (1, 2, 3, 4) aux 4 sorties du bas (X, Y, Z, W).\n\nLisez ensuite le code à 4 chiffres dans l'ordre X → Y → Z → W en associant à chaque archive son chiffre-clé :\n\n• Archive 1 : Le nombre de lettres du prénom de l'identité secrète de ce justicier.\n• Archive 2 : Le nombre total de boules de cristal à réunir pour invoquer le dragon.\n• Archive 3 : Le nombre de films qui composent cette trilogie culte de voyage dans le temps.\n• Archive 4 : Le nombre de maisons dans cette école de sorcellerie.",
+        h: "• Connexions des faisceaux verts : X remonte vers 2 | Y remonte vers 4 | Z remonte vers 1 | W remonte vers 3.\n• Archives : 1 = Batman (prénom de Wayne) | 2 = Dragon Ball | 3 = Retour vers le futur | 4 = Poudlard.",
+        a: "NzQ1Mw=="
+      }
+    };
+
+    const _UNLOCK_MAP = {
+      1: {
+        badge: "VERROU 01 DÉSACTIVÉ",
+        label: "Ouvrez le DOSSIER_03 sur la clé USB et lancez :",
+        target: "« Merci d'être là »"
+      },
+      2: {
+        badge: "VERROU 02 DÉSACTIVÉ",
+        label: "Ouvrez le DOSSIER_04 sur la clé USB et lancez :",
+        target: "« Pour les rires partagés »"
+      }
+    };
+
+    let pendingSacrificeStep = null;
+    let pendingNextStep = null;
+
+    function norm(s) {
+      return s
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[\s\-_]/g, "");
+    }
+
+    function tryFallbackExt(imgEl, baseName, lockId) {
+      const tried = imgEl.getAttribute("data-tried") || "jpg";
+      if (tried === "jpg") {
+        imgEl.setAttribute("data-tried", "jpeg");
+        imgEl.src = baseName + ".jpeg";
+      } else if (tried === "jpeg") {
+        imgEl.setAttribute("data-tried", "png");
+        imgEl.src = baseName + ".png";
+      } else {
+        const fb = document.getElementById("fb-" + lockId);
+        if (fb) {
+          fb.className = "feedback amber";
+          fb.textContent = "VISUEL MANQUANT — VÉRIFIEZ LE FICHIER " + baseName.toUpperCase();
+        }
+      }
+    }
+
+    function zoomImage(src) {
+      document.getElementById("lightbox-target").src = src;
+      document.getElementById("img-lightbox").className = "img-lightbox open";
+    }
+
+    function closeZoom() {
+      document.getElementById("img-lightbox").className = "img-lightbox";
+    }
+
+    function init() {
+      for (let step = 1; step <= 3; step++) {
+        document.getElementById("img-" + step).src = IMAGE_URLS[step];
+        document.getElementById("q-" + step).textContent = LOCKS[step].q;
+        document.getElementById("h-" + step).textContent = LOCKS[step].h;
+      }
+    }
+
+    function toggleHint(n) {
+      const box = document.getElementById("h-" + n);
+      box.style.display = box.style.display === "block" ? "none" : "block";
+    }
+
+    function goToNextStep(n) {
+      document.getElementById("dot-" + n).className = "step-dot done";
+      document.getElementById("card-" + n).className = "card";
+
+      if (_UNLOCK_MAP[n]) {
+        pendingNextStep = n + 1;
+        document.getElementById("unlock-badge").textContent = _UNLOCK_MAP[n].badge;
+        document.getElementById("unlock-label").textContent = _UNLOCK_MAP[n].label;
+        document.getElementById("unlock-target").textContent = _UNLOCK_MAP[n].target;
+        document.getElementById("unlock-screen").className = "card active";
+      } else {
+        const next = n + 1;
+        document.getElementById("card-" + next).className = "card active";
+        document.getElementById("dot-" + next).className = "step-dot active";
+        if (next === 4) {
+          document.getElementById("k-1").textContent = atob(LOCKS[1].a).toUpperCase();
+          document.getElementById("k-2").textContent = atob(LOCKS[2].a).toUpperCase();
+          document.getElementById("k-3").textContent = atob(LOCKS[3].a).toUpperCase();
+        }
+      }
+    }
+
+    function continueAfterUnlock() {
+      document.getElementById("unlock-screen").className = "card";
+      const next = pendingNextStep;
+      document.getElementById("card-" + next).className = "card active";
+      document.getElementById("dot-" + next).className = "step-dot active";
+    }
+
+    function checkStep(n) {
+      const val = norm(document.getElementById("in-" + n).value);
+      const expected = norm(atob(LOCKS[n].a));
+      const fb = document.getElementById("fb-" + n);
+
+      if (val === expected) {
+        fb.className = "feedback ok";
+        fb.textContent = "VERROU " + n + " DÉSACTIVÉ.";
+        setTimeout(() => goToNextStep(n), 500);
+      } else {
+        fb.className = "feedback error";
+        fb.textContent = "ACCÈS REFUSÉ — CODE INCORRECT.";
+      }
+    }
+
+    function openFreemium(n) {
+      pendingSacrificeStep = n;
+      document.getElementById("modal-step-num").textContent = n;
+      document.getElementById("freemium-modal").className = "modal-overlay open";
+    }
+
+    function closeFreemium() {
+      pendingSacrificeStep = null;
+      document.getElementById("freemium-modal").className = "modal-overlay";
+    }
+
+    function confirmSacrifice() {
+      if (!pendingSacrificeStep) return;
+      const n = pendingSacrificeStep;
+      closeFreemium();
+      const fb = document.getElementById("fb-" + n);
+      fb.className = "feedback amber";
+      fb.textContent = "ABONNEMENT ACTIVÉ (1 VIE HUMAINE). VERROU " + n + " FORCÉ.";
+      setTimeout(() => goToNextStep(n), 600);
+    }
+
+    function checkFinal() {
+      const val = norm(document.getElementById("in-4").value);
+      const expected = norm(
+        atob(LOCKS[1].a) + atob(LOCKS[2].a) + atob(LOCKS[3].a)
+      );
+      const fb = document.getElementById("fb-4");
+
+      if (val === expected) {
+        document.getElementById("dot-4").className = "step-dot done";
+        document.getElementById("card-4").className = "card";
+        document.getElementById("card-5").className = "card active";
+      } else {
+        fb.className = "feedback error";
+        fb.textContent = "SÉQUENCE FINALE INVALIDE.";
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
